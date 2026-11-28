@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visited bus stops</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      background: #eef2f3;
+      color: #182326;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    header,
+    main {
+      width: min(68rem, calc(100% - 2rem));
+      margin-inline: auto;
+    }
+
+    header {
+      padding: 3rem 0 1.5rem;
+    }
+
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(2rem, 6vw, 4rem);
+      line-height: 1;
+    }
+
+    header p {
+      max-width: 44rem;
+      margin: 0;
+      color: #526168;
+      font-size: 1.05rem;
+    }
+
+    .search {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: 1rem;
+      margin: 1.5rem 0;
+      border: 1px solid #c9d2d5;
+      border-radius: 0.85rem;
+      background: rgb(255 255 255 / 94%);
+      box-shadow: 0 0.3rem 1.2rem rgb(24 35 38 / 8%);
+    }
+
+    .search label {
+      display: block;
+      margin-bottom: 0.4rem;
+      font-weight: 700;
+    }
+
+    .search input {
+      width: 100%;
+      padding: 0.75rem;
+      border: 1px solid #8d9da3;
+      border-radius: 0.5rem;
+      background: white;
+      color: #182326;
+      font: inherit;
+    }
+
+    #count {
+      margin: 0.65rem 0 0;
+      color: #526168;
+      font-size: 0.9rem;
+    }
+
+    .stops {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+      gap: 1rem;
+      padding-bottom: 3rem;
+    }
+
+    article {
+      display: flex;
+      flex-direction: column;
+      padding: 1.1rem;
+      border: 1px solid #c9d2d5;
+      border-radius: 0.85rem;
+      background: white;
+      box-shadow: 0 0.25rem 0.9rem rgb(24 35 38 / 6%);
+    }
+
+    article h2 {
+      margin: 0;
+      font-size: 1.1rem;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    .code {
+      margin: 0.45rem 0 1rem;
+      color: #66777e;
+      font-family: ui-monospace, monospace;
+      font-size: 0.85rem;
+    }
+
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-top: auto;
+    }
+
+    .links a {
+      padding: 0.55rem 0.7rem;
+      border-radius: 999px;
+      background: #006b63;
+      color: white;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .links a + a {
+      background: #264b88;
+    }
+
+    .links a:hover,
+    .links a:focus-visible {
+      filter: brightness(1.14);
+      outline: 3px solid rgb(0 107 99 / 28%);
+      outline-offset: 2px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        background: #12191b;
+        color: #edf3f4;
+      }
+
+      header p,
+      #count,
+      .code {
+        color: #b3c1c5;
+      }
+
+      .search,
+      article {
+        border-color: #435158;
+        background: #1c272b;
+      }
+
+      .search input {
+        border-color: #63777e;
+        background: #11191c;
+        color: #edf3f4;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Visited bus stops</h1>
+    <p>Unique stops found in the supplied browsing history, with links to both timetable providers.</p>
+  </header>
+
+  <main>
+    <div class="search">
+      <label for="stop-search">Find a stop</label>
+      <input id="stop-search" type="search" placeholder="Search by name or stop code">
+      <p id="count" aria-live="polite"></p>
+    </div>
+    <section id="stops" class="stops" aria-label="Bus stops"></section>
+  </main>
+
+  <script>
+    const stops = [
+      ['0500CCITY049', 'Stop 0500CCITY049'],
+      ['0500CCITY554', 'Stop 0500CCITY554'],
+      ['370020767', 'Stop 370020767'],
+      ['370021124', 'Chesterfield Road / Binfield Road'],
+      ['370021125', 'Chesterfield Road / Beeton Road'],
+      ['370021127', 'Heeley, opposite Chesterfield Road / Valley Road'],
+      ['370021817', 'Woodseats, near Scarsdale Road / Chesterfield Road'],
+      ['370021825', 'Woodseats, adjacent to Chesterfield Road / Scarsdale Road'],
+      ['370021827', 'Woodseats, near Chesterfield Road / Tadcaster Road'],
+      ['370022055', 'Stop 370022055'],
+      ['370022252', 'Stop 370022252'],
+      ['370022261', 'Norton Lees Road / Beverleys Road (adjacent)'],
+      ['370022262', 'Norton Lees Road / Norton Lees Lane (opposite)'],
+      ['370022263', 'Warminster Road / Norton Lees Lane (adjacent)'],
+      ['370022537', 'Heeley, adjacent to Chesterfield Road / Albert Road'],
+      ['370022543', 'Stop 370022543'],
+      ['370022547', 'Meersbrook, adjacent to Carfield Avenue / Carfield Place'],
+      ['370022548', 'Meersbrook, adjacent to Carfield Avenue / Upper Albert Road'],
+      ['370022801', 'Sheffield Centre Arundel Gate / AG9'],
+      ['370022838', 'Sheffield Centre Waingate / CG17'],
+      ['370023119', 'Stop 370023119'],
+      ['370023126', 'Sheffield Centre Arundel Gate / Furnival Street (CS1)'],
+      ['370023132', 'Charter Row / Moorhead (MH5)'],
+      ['370023134', 'Stop 370023134'],
+      ['370023285', 'London Road / Highfield Place (adjacent)'],
+      ['370023286', 'Highfield, adjacent to London Road / Sitwell Place'],
+      ['370023628', 'Stop 370023628'],
+      ['370026687', 'Chesterfield Road / Millmount Road'],
+      ['370026701', 'Arundel Gate / Howard Street (AG10)'],
+      ['370027199', 'Pond Street / Paternoster Row (SS1)'],
+      ['370027281', 'Stop 370027281'],
+      ['370027596', 'Sheffield Centre Exchange Place / CG14'],
+      ['370035359', 'Stop 370035359'],
+      ['9400ZZSYFIZ2', 'Stop 9400ZZSYFIZ2'],
+      ['9400ZZSYMAG1', 'Stop 9400ZZSYMAG1'],
+      ['9400ZZSYMAG2', 'Stop 9400ZZSYMAG2']
+    ];
+
+    const container = document.querySelector('#stops');
+    const search = document.querySelector('#stop-search');
+    const count = document.querySelector('#count');
+
+    function makeStop([code, name]) {
+      const article = document.createElement('article');
+      const heading = document.createElement('h2');
+      const stopCode = document.createElement('p');
+      const links = document.createElement('div');
+
+      article.dataset.search = `${name} ${code}`.toLowerCase();
+      heading.textContent = name;
+      stopCode.className = 'code';
+      stopCode.textContent = code;
+      links.className = 'links';
+
+      const providerLinks = [
+        ['Bus Times', `https://bustimes.org/stops/${encodeURIComponent(code)}`],
+        ['Travel South Yorkshire', `https://journeyplanner.travelsouthyorkshire.com/?stoptype=bus_stop&fromcode=${encodeURIComponent(code)}`]
+      ];
+
+      for (const [provider, href] of providerLinks) {
+        const link = document.createElement('a');
+        link.href = href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = provider;
+        link.setAttribute('aria-label', `${provider} timetable for ${name}, stop ${code}`);
+        links.append(link);
+      }
+
+      article.append(heading, stopCode, links);
+      return article;
+    }
+
+    for (const stop of stops) {
+      container.append(makeStop(stop));
+    }
+
+    function filterStops() {
+      const query = search.value.trim().toLowerCase();
+      let visible = 0;
+
+      for (const article of container.children) {
+        article.hidden = query !== '' && !article.dataset.search.includes(query);
+        if (!article.hidden) visible += 1;
+      }
+
+      count.textContent = `${visible} of ${stops.length} stops`;
+    }
+
+    search.addEventListener('input', filterStops);
+    filterStops();
+  </script>
+</body>
+</html>
